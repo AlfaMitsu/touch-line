@@ -263,7 +263,7 @@ export default function SportsDesk({ id, snapshot }) {
               events={sorted}
               filter={filter}
               calendar={racing}
-              source={sport.source}
+              source={board?.source || sport.source}
             />
           ) : (
             <p className="empty">
@@ -273,8 +273,12 @@ export default function SportsDesk({ id, snapshot }) {
             </p>
           )}
           <div className="sports-source">
-            <a href={sport.url} target="_blank" rel="noopener noreferrer">
-              {sport.source} ↗
+            <a
+              href={board?.sourceUrl || sport.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {board?.source || sport.source} ↗
             </a>
             <span>
               {board
