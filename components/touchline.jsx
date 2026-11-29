@@ -11,6 +11,7 @@ import {
   SavedMatch,
   leagueName,
 } from "./football";
+import { SportPicker } from "./sport-picker";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -84,6 +85,7 @@ export default function Touchline({ directories }) {
         >
           <b className="mark">≋</b> TOUCHLINE<span>.</span>
         </a>
+        <SportPicker />
         <div className="railLabel">Workspace</div>
         <nav aria-label="Workspace">
           {Object.entries(views).map(([k, n]) => (

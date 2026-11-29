@@ -750,3 +750,124 @@ dialog p {
   --color-primary: var(--lime);
   --color-background: var(--bg);
 }
+.sport-picker {
+  display: grid;
+  gap: 5px;
+  margin: 22px 4px 0;
+  min-width: 0;
+}
+.sport-picker span,
+.sports-source,
+.sport-event small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sport-picker select {
+  width: 100%;
+  min-width: 0;
+}
+.sport-picker + .railLabel {
+  margin-top: 20px;
+}
+aside {
+  overflow-y: auto;
+}
+.sports-rail a.navitem {
+  text-decoration: none;
+}
+.sport-heading {
+  background: linear-gradient(115deg, #1e3326, #172019);
+  border: 1px solid var(--line);
+  padding: 30px 34px;
+  border-radius: 11px;
+}
+.sport-heading p {
+  color: #d1d8d0;
+}
+.theme-racing {
+  background: linear-gradient(115deg, #382622, #201c1a);
+}
+.theme-esports {
+  background: linear-gradient(115deg, #302a42, #1b1a23);
+}
+.theme-combat {
+  background: linear-gradient(115deg, #372b20, #211e19);
+}
+.sport-event {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border-top: 1px solid var(--line);
+}
+.sport-event strong {
+  font-weight: 650;
+}
+.sport-event small {
+  display: block;
+  margin-top: 3px;
+}
+.sport-event time {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.sport-event a:hover,
+.sports-source a {
+  color: var(--lime);
+}
+.event-result {
+  text-align: right;
+}
+.event-result b {
+  font-size: 14px;
+  color: var(--lime);
+}
+.sports-source {
+  border-top: 1px solid var(--line);
+  padding: 12px 18px;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.event-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+@media (max-width: 730px) {
+  .sport-picker {
+    margin: 8px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .sport-picker span {
+    white-space: nowrap;
+  }
+  .sport-picker select {
+    width: auto;
+    max-width: 68%;
+  }
+  .sports-rail nav {
+    display: none;
+  }
+  .sport-heading {
+    padding: 20px;
+  }
+  .sport-event {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .event-result {
+    grid-column: 2;
+    text-align: left;
+  }
+  .event-result:empty {
+    display: none;
+  }
+  .sport-event small:empty {
+    display: none;
+  }
+}

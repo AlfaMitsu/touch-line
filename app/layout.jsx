@@ -1,8 +1,8 @@
 import "./globals.css";
 export const metadata = {
-  title: "Touchline · Football tracker",
+  title: "Touchline · Sports tracker",
   description:
-    "Fixtures, standings, players and transfers across Europe's top five football leagues.",
+    "Football, North American leagues, motorsport, boxing and esports schedules and results.",
 };
 export const viewport = { themeColor: "#101211" };
 export default function RootLayout({ children }) {
