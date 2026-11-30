@@ -11,6 +11,7 @@ import {
   SavedMatch,
   leagueName,
 } from "./football";
+import { WorkspaceNav } from "./workspace-nav";
 import { SportPicker } from "./sport-picker";
 import { Button } from "./ui/button";
 import {
@@ -86,20 +87,11 @@ export default function Touchline({ directories }) {
           <b className="mark">≋</b> TOUCHLINE<span>.</span>
         </a>
         <SportPicker />
-        <div className="railLabel">Workspace</div>
-        <nav aria-label="Workspace">
-          {Object.entries(views).map(([k, n]) => (
-            <button
-              key={k}
-              className={"navitem " + (view === k ? "active" : "")}
-              aria-current={view === k ? "page" : undefined}
-              onClick={() => navigate(k)}
-            >
-              <Icon id={k} />
-              {n}
-            </button>
-          ))}
-        </nav>
+        <WorkspaceNav
+          items={Object.entries(views)}
+          active={view}
+          onSelect={navigate}
+        />
         <div className="railLabel">Competitions</div>
         <div id="sideLeagues">
           {leagues.map(([k, n]) => (

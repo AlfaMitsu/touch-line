@@ -216,7 +216,13 @@ export function Schedule({ selected, date, setDate, ...actions }) {
   return (
     <section className="box">
       <div className="bar">
-        <h2>Match schedule</h2>
+        <div>
+          <h2>Match schedule</h2>
+          <small className="soft">
+            {fmt(date, { day: "numeric", month: "long", year: "numeric" })} ·
+            UTC
+          </small>
+        </div>
         <input
           className="date"
           type="date"
@@ -257,7 +263,7 @@ export function SavedMatch({ event, ...actions }) {
     <>
       <div className="competition">
         {leagueName(event.k)} ·{" "}
-        {fmt(event.date, { day: "numeric", month: "short" })}
+        {fmt(event.date, { day: "numeric", month: "short", year: "numeric" })}
       </div>
       <Match
         event={(live && prep(live, event.k, label)) || event}

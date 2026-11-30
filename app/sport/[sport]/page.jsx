@@ -15,5 +15,25 @@ export default async function SportPage({ params }) {
   const snapshot = JSON.parse(
     await readFile(process.cwd() + "/data/sports/" + sport + ".json", "utf8"),
   );
-  return <SportsDesk key={sport} id={sport} snapshot={snapshot} />;
+  const read = (name) =>
+    readFile(process.cwd() + "/data/people/" + name + ".json", "utf8").then(
+      JSON.parse,
+    );
+  const images =
+    sport === "f1"
+      ? { drivers: await read("drivers"), teams: await read("constructors") }
+      : sport === "motogp"
+        ? { riders: await read("motogp") }
+        : sport === "boxing"
+          ? { boxing: await read("boxing") }
+          : {};
+  return (
+    <SportsDesk
+      key={sport}
+      id={sport}
+      snapshot={snapshot}
+      images={images}
+      championship={sport === "f1" ? await read("f1-results") : null}
+    />
+  );
 }
