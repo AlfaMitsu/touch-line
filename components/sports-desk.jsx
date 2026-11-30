@@ -5,7 +5,9 @@ import { Picture, Classification } from "./sport-classifications";
 import { leagueDay, shiftDay, startOfWeek } from "@/lib/sports/period.mjs";
 import { tournaments } from "@/lib/sports/tournaments.mjs";
 import Link from "next/link";
-import { sports, sportGroups } from "@/lib/sports/catalog.mjs";
+import { sports } from "@/lib/sports/catalog.mjs";
+import { Icon } from "./football";
+import { SportRail } from "./sport-rail";
 import { SportPicker } from "./sport-picker";
 import { Button } from "./ui/button";
 const formatDate = (value, opts) =>
@@ -45,69 +47,102 @@ function Calendar({
     );
   return (
     <ul className="event-list">
-      {visible.map((e) => (
-        <li key={e.id} className="sport-event">
-          <time dateTime={e.date}>
-            {formatDate(e.date, dates)}
-            <small>
-              {e.date.includes("T")
-                ? formatDate(e.date, { hour: "2-digit", minute: "2-digit" }) +
-                  " UTC"
-                : ""}
-            </small>
-          </time>
-          <div>
-            {e.participants?.length > 0 && (
-              <div className="event-faces">
-                {e.participants.map((p, i) => (
-                  <Picture key={i} name={p.name || "TBD"} src={p.image} />
-                ))}
-              </div>
-            )}
-            {boxing && (
-              <div className="event-faces">
-                {e.title.split(/\s+vs\.?\s+/i).map((n) => {
-                  const name = n.replace(/\s+(?:II|III)$/, "").trim();
-                  return (
-                    <Picture
-                      key={name}
-                      name={name}
-                      large
-                      src={
-                        photos[name] ||
-                        "/api/boxer-photo?name=" + encodeURIComponent(name)
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
-            <strong>
-              {e.url ? (
-                <a href={e.url} target="_blank" rel="noopener noreferrer">
-                  {e.title}
-                </a>
-              ) : (
-                e.title
+      {visible.map((e) => {
+        const names = boxing
+          ? e.title
+              .split(/\s+vs\.?\s+/i)
+              .map((n) => n.replace(/\s+(?:II|III)$/, "").trim())
+          : [];
+        const pair =
+          e.participants?.length === 2
+            ? e.participants
+            : names.length === 2
+              ? names.map((name) => ({
+                  name,
+                  image:
+                    photos[name] ||
+                    "/api/boxer-photo?name=" + encodeURIComponent(name),
+                }))
+              : null;
+        const score =
+          e.score?.replace(/^.*? (\d+) · .*? (\d+)$/, "$1 – $2") || "vs";
+        return (
+          <li
+            key={e.id}
+            className={"match fixture-row " + (pair ? "" : "race-row")}
+          >
+            <time className="time" dateTime={e.date}>
+              {formatDate(e.date, dates)}
+              {e.date.includes("T") && (
+                <small>
+                  {formatDate(e.date, { hour: "2-digit", minute: "2-digit" })}{" "}
+                  UTC
+                </small>
               )}
-            </strong>
-            {e.context && <small>{e.context}</small>}
-          </div>
-          <div className="event-result">
-            {e.score && <b>{e.score}</b>}
-            <small>{e.status || (calendar ? "Race weekend" : "")}</small>
+            </time>
+            {pair ? (
+              <>
+                <span className="team home">
+                  {pair[0].name}
+                  <Picture
+                    name={pair[0].name}
+                    src={pair[0].image}
+                    large={boxing}
+                  />
+                </span>
+                {e.url ? (
+                  <a
+                    className="score"
+                    href={e.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={e.title + " · " + score}
+                  >
+                    {score}
+                  </a>
+                ) : (
+                  <span className="score">{score}</span>
+                )}
+                <span className="team">
+                  <Picture
+                    name={pair[1].name}
+                    src={pair[1].image}
+                    large={boxing}
+                  />
+                  {pair[1].name}
+                </span>
+              </>
+            ) : (
+              <strong>
+                {e.url ? (
+                  <a href={e.url} target="_blank" rel="noreferrer">
+                    {e.title} ↗
+                  </a>
+                ) : (
+                  e.title
+                )}
+              </strong>
+            )}
             <button
               className={"star " + (saved[e.id] ? "on" : "")}
+              aria-pressed={!!saved[e.id]}
               aria-label={
-                (saved[e.id] ? "Remove from" : "Add to") + " watchlist"
+                (saved[e.id] ? "Remove from" : "Add to") +
+                " watchlist: " +
+                e.title
               }
               onClick={() => toggle(e)}
             >
               {saved[e.id] ? "★" : "☆"}
             </button>
-          </div>
-        </li>
-      ))}
+            {(e.status || e.context) && (
+              <small className="fixture-note">
+                {[e.status, e.context].filter(Boolean).join(" · ")}
+              </small>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -238,12 +273,22 @@ export default function SportsDesk({
     ["saved", "Watchlist", "saved"],
   ];
   const tab = tabs.find((t) => t[0] === section) || tabs[0];
-  const nav = sportGroups[sport.type === "esports" ? 1 : 0][1];
+  const tables = board?.tables?.length ? board.tables : snapshot.tables || [];
+  const [conference, setConference] = useState("");
+  const selectedTable = tables.find((g) => g.name === conference);
+  const teamNames = new Set(selectedTable?.rows.map((row) => row[0]));
+  const allEvents = board?.events || [];
   const sorted =
-    section === "saved" ? Object.values(saved) : board?.events || [];
+    section === "saved"
+      ? Object.values(saved)
+      : selectedTable
+        ? allEvents.filter((e) =>
+            e.participants?.some((p) => teamNames.has(p.name)),
+          )
+        : allEvents;
   const groups = [
     ...new Set(
-      sorted.map(
+      allEvents.map(
         (e) => e.tournament || e.context?.split(" · ")[0] || "Other matches",
       ),
     ),
@@ -259,6 +304,53 @@ export default function SportsDesk({
   };
   const nextRace = sorted.find((e) => new Date(e.date).getTime() >= Date.now());
   const event = tournaments[id];
+  const options = isLeague
+    ? [["", "All conferences"], ...tables.map((t) => [t.name, t.name])]
+    : esport
+      ? [["", "All tournaments"], ...groups.map((g) => [g, g])]
+      : id === "f1"
+        ? tabs.filter((t) => t[0] !== "saved")
+        : [
+            ["all", "All events"],
+            ["upcoming", "Upcoming"],
+            ["past", "Past events"],
+          ];
+  const active = isLeague
+    ? conference
+    : esport
+      ? tournament
+      : id === "f1"
+        ? section
+        : filter;
+  function select(key) {
+    if (id === "f1") return navigate(key);
+    if (isLeague) setConference(key);
+    else if (esport) setTournament(key);
+    else setFilter(key);
+    if (!(isLeague && section === "standings")) navigate("schedule");
+  }
+  const centre = racing
+    ? "Race centre"
+    : id === "boxing"
+      ? "Fight centre"
+      : "Match centre";
+  const title = tab[0] === "schedule" ? centre : tab[1];
+  const photo = esport && !["dota2", "lol"].includes(id) ? "esports" : id;
+  const description =
+    tab[0] === "schedule"
+      ? isLeague
+        ? (weekly ? "Weekly" : "Daily") +
+          " fixtures, scores and standings from the " +
+          sport.name +
+          "."
+        : esport
+          ? sport.name + " fixtures and results, grouped by tournament."
+          : id === "f1"
+            ? "The next Grand Prix, championship standings and race results."
+            : id === "boxing"
+              ? "Fight cards, boxers and venues."
+              : "Grand Prix weekends, circuits and riders."
+      : sport.name + " · " + tab[1];
   return (
     <>
       <aside>
@@ -266,269 +358,277 @@ export default function SportsDesk({
           <b className="mark">≋</b> TOUCHLINE<span>.</span>
         </Link>
         <SportPicker value={id} />
-        <WorkspaceNav active={tab[0]} items={tabs} onSelect={navigate} />
+        <WorkspaceNav
+          active={tab[0]}
+          items={tabs.map((t) =>
+            t[0] === "schedule" ? [t[0], centre, t[2]] : t,
+          )}
+          onSelect={navigate}
+        />
         <div className="railLabel">
-          {sport.type === "esports" ? "Esports" : "Sports"}
+          {isLeague
+            ? "Conferences"
+            : esport
+              ? "Tournaments"
+              : racing
+                ? "Race calendar"
+                : "Fight calendar"}
         </div>
-        <div id="sideLeagues">
-          {nav.map(([k, name]) => (
-            <Link
-              key={k}
-              className={"navitem " + (k === id ? "active" : "")}
-              aria-current={k === id ? "page" : undefined}
-              href={k === "football" ? "/" : "/sport/" + k}
+        <div id="sideLeagues" className="sport-options">
+          {options.slice(1).map(([key, name]) => (
+            <button
+              key={key}
+              className={"navitem " + (active === key ? "active" : "")}
+              onClick={() => select(key)}
             >
               {name}
-            </Link>
+            </button>
           ))}
+        </div>
+        <div className="sideFoot">
+          <i /> {sport.name}
         </div>
       </aside>
       <main>
         <header>
           <span className="crumb">
-            {sport.type === "esports" ? "Esports" : "Sports"} <b>/</b>{" "}
-            <strong>
-              {sport.name} / {tab[1]}
-            </strong>
+            Workspace <b>/</b> <strong>{title}</strong>
+          </span>
+          <span className="season">
+            <i />
+            {sport.short || sport.name} ·{" "}
+            {(board?.asOf || snapshot.asOf).slice(0, 4)}
           </span>
         </header>
-        <section className={"sport-heading theme-" + sport.type}>
-          <h1>{tab[1]}</h1>
-          <strong>{sport.name}</strong>
-          <p>
-            {sport.type === "esports"
-              ? "Tournament fixtures and match results"
-              : racing
-                ? "Grand Prix calendar and circuits"
-                : isLeague
-                  ? "Game schedules, scores and standings"
-                  : "Fight cards and venues"}
-          </p>
+        <section
+          className="hero sport-hero"
+          style={{ "--sport-photo": "url(/sports-banners/" + photo + ".webp)" }}
+        >
+          <div>
+            <div className="eyebrow">
+              <span />
+              {sport.name} intelligence
+            </div>
+            <h1>{title}</h1>
+            <div className="subtitle">{description}</div>
+          </div>
         </section>
-        <div className="leaguebar" aria-label="Competitions">
-          {nav.map(([k, label]) => (
-            <Link
-              className={"pill " + (id === k ? "sel" : "")}
-              key={k}
-              href={k === "football" ? "/" : "/sport/" + k}
+        <div className="leaguebar" aria-label="Competition filters">
+          {options.map(([key, name], i) => (
+            <Button
+              variant="ghost"
+              key={key}
+              aria-pressed={key === active}
+              className={"pill " + (key === active ? "sel" : "")}
+              onClick={() => select(key)}
             >
-              {label}
-            </Link>
+              <Icon id={i === 0 ? "grid" : "matches"} />
+              {name}
+            </Button>
           ))}
         </div>
-        {section === "schedule" &&
-          event &&
-          event.end >= new Date().toISOString().slice(0, 10) && (
-            <section className="box">
-              <div className="bar resp">
-                <div>
-                  <small className="soft">Tournament calendar</small>
-                  <h2>
-                    <a
-                      href={event.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {event.title} ↗
-                    </a>
-                  </h2>
-                </div>
-                <small>
-                  {formatDate(event.start, dates)}
-                  {event.end !== event.start
-                    ? " – " + formatDate(event.end, dates)
-                    : ""}{" "}
-                  · {event.venue}
-                </small>
-              </div>
-            </section>
-          )}
-        <section className="box">
-          <div className="bar resp">
-            <h2>{tab[1]}</h2>
-            {section === "schedule" && (
-              <div className="actions">
-                {isLeague ? (
-                  <>
-                    <button
-                      aria-label="Previous period"
-                      onClick={() => setDay(shiftDay(day, weekly ? -7 : -1))}
-                    >
-                      ‹
-                    </button>
-                    <strong>
-                      {formatDate(day, dates)}
-                      {weekly
-                        ? " – " + formatDate(shiftDay(day, 6), dates)
-                        : ""}
-                    </strong>
-                    <input
-                      aria-label="Game date"
-                      type="date"
-                      value={day}
-                      onChange={(e) =>
-                        e.target.value &&
-                        setDay(
-                          weekly ? startOfWeek(e.target.value) : e.target.value,
-                        )
-                      }
-                    />
-                    <button
-                      aria-label="Next period"
-                      onClick={() => setDay(shiftDay(day, weekly ? 7 : 1))}
-                    >
-                      ›
-                    </button>
-                    <small>Eastern time</small>
-                  </>
-                ) : id === "f1" ? null : esport ? (
-                  <select
-                    aria-label="Tournament"
-                    value={tournament}
-                    onChange={(e) => setTournament(e.target.value)}
-                  >
-                    <option value="">All tournaments</option>
-                    {groups.map((g) => (
-                      <option key={g}>{g}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    aria-label="Event period"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  >
-                    <option value="all">All events</option>
-                    <option value="upcoming">Upcoming</option>
-                    <option value="past">Past events</option>
-                  </select>
+        <div className="layout sport-layout">
+          <section className="box">
+            <div className="bar resp">
+              <div>
+                <h2>
+                  {section === "schedule" && isLeague
+                    ? "Match schedule"
+                    : tab[1]}
+                </h2>
+                {section === "schedule" && isLeague && (
+                  <small className="soft">
+                    {formatDate(day, dates)}
+                    {weekly
+                      ? " – " + formatDate(shiftDay(day, 6), dates)
+                      : ""}{" "}
+                    · Eastern time
+                  </small>
                 )}
               </div>
-            )}
-          </div>
-          {["drivers", "constructors", "results"].includes(section) &&
-          id === "f1" ? (
-            <Classification section={section} champ={champ} images={images} />
-          ) : section === "riders" && id === "motogp" ? (
-            <div className="playerGrid">
-              {images.riders.map((r) => (
-                <div key={r.name + "-" + r.team} className="player">
-                  <Picture large src={r.img} name={r.name} />
-                  <span>
-                    <strong>{r.name}</strong>
-                    <small className="team">
-                      <Picture src={r.logo} name={r.team} />
-                      {r.team}
-                    </small>
-                  </span>
-                </div>
-              ))}
+              {section === "schedule" && isLeague && (
+                <input
+                  className="date"
+                  aria-label="Game date"
+                  type="date"
+                  value={day}
+                  onChange={(e) =>
+                    e.target.value &&
+                    setDay(
+                      weekly ? startOfWeek(e.target.value) : e.target.value,
+                    )
+                  }
+                />
+              )}
             </div>
-          ) : section === "standings" ? (
-            (board?.tables || snapshot.tables)?.length ? (
-              (board?.tables || snapshot.tables).map((group) => (
-                <div key={group.name}>
-                  <div className="competition">{group.name}</div>
-                  <div className="tablewrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          {["Team", "W", "L", "T", "Win %"].map((x) => (
-                            <th key={x}>{x}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {group.rows.map((row) => (
-                          <tr key={row[0]}>
-                            {row.slice(0, 5).map((v, i) => (
-                              <td key={i}>
-                                {i === 0 ? (
-                                  <span className="team">
-                                    <Picture src={row[5]} name={v} />
-                                    {v}
-                                  </span>
-                                ) : (
-                                  (v ?? "—")
-                                )}
-                              </td>
+            {section === "schedule" && isLeague && (
+              <div className="days">
+                {[-3, -2, -1, 0, 1, 2, 3].map((i) => {
+                  const d = shiftDay(day, i * (weekly ? 7 : 1));
+                  return (
+                    <button
+                      key={d}
+                      className={"day " + (!i ? "sel" : "")}
+                      aria-label={formatDate(d, dates)}
+                      aria-pressed={!i}
+                      onClick={() => setDay(d)}
+                    >
+                      {weekly
+                        ? formatDate(d, { month: "short" })
+                        : formatDate(d, { weekday: "short" })}
+                      <strong>{Number(d.slice(-2))}</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {section === "schedule" && !esport && (
+              <div className="competition">
+                <Icon id="matches" />
+                {selectedTable?.name || sport.name}
+              </div>
+            )}
+            {["drivers", "constructors", "results"].includes(section) &&
+            id === "f1" ? (
+              <Classification section={section} champ={champ} images={images} />
+            ) : section === "riders" && id === "motogp" ? (
+              <div className="playerGrid">
+                {images.riders.map((r) => (
+                  <div key={r.name + "-" + r.team} className="player">
+                    <Picture large src={r.img} name={r.name} />
+                    <span>
+                      <strong>{r.name}</strong>
+                      <small className="team">
+                        <Picture src={r.logo} name={r.team} />
+                        {r.team}
+                      </small>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : section === "standings" ? (
+              tables.length ? (
+                (selectedTable ? [selectedTable] : tables).map((group) => (
+                  <div key={group.name}>
+                    <div className="competition">{group.name}</div>
+                    <div className="tablewrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            {["Team", "W", "L", "T", "Win %"].map((x) => (
+                              <th key={x}>{x}</th>
                             ))}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="empty">Standings unavailable.</p>
-            )
-          ) : board || section === "saved" ? (
-            esport && section === "schedule" && groups.length ? (
-              groups
-                .filter((g) => !tournament || g === tournament)
-                .map((g) => (
-                  <div key={g}>
-                    <div className="competition">{g}</div>
-                    <Calendar
-                      {...calendarProps}
-                      events={sorted.filter(
-                        (e) =>
-                          (e.tournament ||
-                            e.context?.split(" · ")[0] ||
-                            "Other matches") === g,
-                      )}
-                    />
+                        </thead>
+                        <tbody>
+                          {group.rows.map((row) => (
+                            <tr key={row[0]}>
+                              {row.slice(0, 5).map((v, i) => (
+                                <td key={i}>
+                                  {i === 0 ? (
+                                    <span className="team">
+                                      <Picture src={row[5]} name={v} />
+                                      {v}
+                                    </span>
+                                  ) : (
+                                    (v ?? "—")
+                                  )}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ))
-            ) : section === "schedule" && id === "f1" && !nextRace ? (
-              <p className="empty">
-                No upcoming Grand Prix has been announced in this calendar.
-              </p>
+              ) : (
+                <p className="empty">Standings unavailable.</p>
+              )
+            ) : board || section === "saved" ? (
+              esport && section === "schedule" && groups.length ? (
+                groups
+                  .filter((g) => !tournament || g === tournament)
+                  .map((g) => (
+                    <div key={g}>
+                      <div className="competition">{g}</div>
+                      <Calendar
+                        {...calendarProps}
+                        events={sorted.filter(
+                          (e) =>
+                            (e.tournament ||
+                              e.context?.split(" · ")[0] ||
+                              "Other matches") === g,
+                        )}
+                      />
+                    </div>
+                  ))
+              ) : section === "schedule" && id === "f1" && !nextRace ? (
+                <p className="empty">
+                  No upcoming Grand Prix has been announced in this calendar.
+                </p>
+              ) : (
+                <Calendar
+                  {...calendarProps}
+                  events={
+                    id === "f1" && section === "schedule" ? [nextRace] : sorted
+                  }
+                />
+              )
             ) : (
-              <Calendar
-                {...calendarProps}
-                events={
-                  id === "f1" && section === "schedule" ? [nextRace] : sorted
-                }
-              />
-            )
-          ) : (
-            <p className="empty">
-              {current?.failed
-                ? "The schedule feed is unavailable for this date."
-                : "Loading schedule…"}
-            </p>
-          )}
-          {!(
-            id === "f1" &&
-            ["drivers", "constructors", "results"].includes(section)
-          ) && (
-            <div className="sports-source">
-              <a
-                href={board?.sourceUrl || sport.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {board?.source || sport.source} ↗
-              </a>
-              <span>
-                {board
-                  ? (current?.board && !current.failed
-                      ? "Feed checked "
-                      : "Saved data from ") +
-                    formatDate(board.asOf, {
-                      ...dates,
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }) +
-                    " UTC"
-                  : ""}
-                {current?.failed && board ? " · Refresh unavailable" : ""}
-              </span>
-            </div>
-          )}
-        </section>
+              <p className="empty">
+                {current?.failed
+                  ? "The schedule feed is unavailable for this date."
+                  : "Loading schedule…"}
+              </p>
+            )}
+            {!(
+              id === "f1" &&
+              ["drivers", "constructors", "results"].includes(section)
+            ) && (
+              <div className="sports-source">
+                <a
+                  href={board?.sourceUrl || sport.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {board?.source || sport.source} ↗
+                </a>
+                <span>
+                  {board
+                    ? (current?.board && !current.failed
+                        ? "Feed checked "
+                        : "Saved data from ") +
+                      formatDate(board.asOf, {
+                        ...dates,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }) +
+                      " UTC"
+                    : ""}
+                  {current?.failed && board ? " · Refresh unavailable" : ""}
+                </span>
+              </div>
+            )}
+          </section>
+          <SportRail
+            id={id}
+            tables={tables}
+            events={sorted}
+            champ={champ}
+            images={images}
+            featured={event}
+            saved={saved}
+            navigate={navigate}
+            openTable={(name) => {
+              setConference(name);
+              navigate("standings");
+            }}
+          />
+        </div>
+        <a className="banner-credit" href="/sports-banners/credits.txt">
+          Banner photography
+        </a>
       </main>
     </>
   );
