@@ -1,10 +1,25 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
-import {readFile} from "node:fs/promises";
 import {sports} from "@/lib/sports/catalog.mjs";
 import {Picture} from "@/components/sport-classifications";
 import {CalendarLink} from "@/components/calendar-link";
+import nba from "@/data/sports/nba.json";
+import nfl from "@/data/sports/nfl.json";
+import mlb from "@/data/sports/mlb.json";
+import f1 from "@/data/sports/f1.json";
+import boxing from "@/data/sports/boxing.json";
+import motogp from "@/data/sports/motogp.json";
+import dota2 from "@/data/sports/dota2.json";
+import mlbb from "@/data/sports/mlbb.json";
+import lol from "@/data/sports/lol.json";
+import cs2 from "@/data/sports/cs2.json";
+import valorant from "@/data/sports/valorant.json";
+import drivers from "@/data/people/drivers.json";
+import constructors from "@/data/people/constructors.json";
+import riders from "@/data/people/motogp.json";
+import boxers from "@/data/people/boxing.json";
 export const dynamic="force-dynamic";
+const datasets={nba,nfl,mlb,f1,boxing,motogp,dota2,mlbb,lol,cs2,valorant};
 const clean=s=>String(s||"").trim().toLocaleLowerCase();
 export async function generateMetadata({searchParams}) {
  const {name}=await searchParams;
@@ -14,17 +29,13 @@ export default async function ProfilePage({searchParams}) {
  const {sport:sportId,name:rawName}=await searchParams;
  const sport=sports[sportId],name=String(rawName||"").slice(0,120);
  if(!sport||!name)notFound();
- const board=JSON.parse(await readFile(process.cwd()+"/data/sports/"+sportId+".json","utf8"));
+ const board=datasets[sportId];
  const events=(board.events||[]).filter(e=>clean(e.title).includes(clean(name))||e.participants?.some(p=>clean(p.name)===clean(name)));
  const standing=(board.tables||[]).flatMap(t=>t.rows.map((row,i)=>({group:t.name,position:i+1,row}))).find(x=>clean(x.row[0])===clean(name));
- const people=async file=>JSON.parse(await readFile(process.cwd()+"/data/people/"+file+".json","utf8").catch(()=>"{ }"));
  let photo;
- if(sportId==="f1"){
-  const [drivers,constructors]=await Promise.all([people("drivers"),people("constructors")]);
-  photo=Object.entries(drivers).find(([key])=>clean(name).includes(key))?.[1]||constructors[name];
- }else if(sportId==="motogp"){
-  const riders=await people("motogp");photo=riders.find(r=>clean(r.name)===clean(name))?.img;
- }else if(sportId==="boxing"){const boxers=await people("boxing");photo=boxers[name];}
+ if(sportId==="f1") photo=Object.entries(drivers).find(([key])=>clean(name).includes(key))?.[1]||constructors[name];
+ else if(sportId==="motogp") photo=riders.find(r=>clean(r.name)===clean(name))?.img;
+ else if(sportId==="boxing") photo=boxers[name];
  else photo=events.flatMap(e=>e.participants||[]).find(p=>clean(p.name)===clean(name))?.image||standing?.row[5];
  return <main className="profile-page">
   <header><span className="crumb"><Link href={"/sport/"+sportId}>Workspace</Link> <b>/</b> <strong>{name}</strong></span></header>
