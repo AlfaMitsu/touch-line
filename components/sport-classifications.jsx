@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 export function Picture({ src, name, large = false }) {
   const [failed, setFailed] = useState("");
   return src && failed !== src ? (
@@ -103,12 +104,12 @@ export function Classification({ section, champ, images }) {
                           }
                           name={v}
                         />
-                        {v}
+                        <Link href={"/profile?sport=f1&name=" + encodeURIComponent(v)}>{v}</Link>
                       </span>
                     ) : i === 2 && !teams && images.teams?.[v] ? (
                       <span className="team">
                         <Picture src={images.teams[v]} name={v} />
-                        {v}
+                        <Link href={"/profile?sport=f1&name=" + encodeURIComponent(v)}>{v}</Link>
                       </span>
                     ) : (
                       v

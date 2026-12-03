@@ -1043,3 +1043,10 @@ aside {
 .feed-status.saved{color:#bdc4bb}
 .feed-warning{color:#ffd166}
 .sports-source{align-items:center}
+
+.profile-form{display:flex;gap:6px;padding:0 18px 18px}
+.form-result{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:11px;font-weight:700;background:#292e29}
+.form-result.w{color:#c0f65a;background:#27351d}
+.form-result.l{color:#ff968c;background:#392421}
+.form-result.t{color:#ffd166;background:#39331f}
+.profile-data-note{padding:12px 18px;color:var(--muted);font-size:12px}
