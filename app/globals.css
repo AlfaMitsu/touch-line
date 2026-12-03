@@ -1035,3 +1035,4 @@ aside {
  .profile-match{grid-template-columns:1fr auto;gap:8px}
  .profile-match time{grid-column:1/-1}
 }
+.refresh-feed{border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--lime);white-space:nowrap}

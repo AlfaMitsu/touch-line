@@ -164,7 +164,8 @@ export default function SportsDesk({
     ),
     [remote, setRemote] = useState(null),
     [section, setSection] = useState("schedule"),
-    [filter, setFilter] = useState("all");
+    [filter, setFilter] = useState("all"),
+    [feedRefresh, setFeedRefresh] = useState(0);
   const [tournament, setTournament] = useState(""),
     [saved, setSaved] = useState({}),
     [champ, setChamp] = useState(championship);
@@ -242,7 +243,7 @@ export default function SportsDesk({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [id, day, isLeague]);
+  }, [id, day, isLeague, feedRefresh]);
   const current = remote?.day === day ? remote : null;
   const board =
     current?.board || (!day || snapshot.from === day ? snapshot : null);
@@ -445,7 +446,7 @@ export default function SportsDesk({
                     {weekly
                       ? " – " + formatDate(shiftDay(day, 6), dates)
                       : ""}{" "}
-                    · Eastern time
+                    · Local time
                   </small>
                 )}
               </div>
@@ -463,6 +464,7 @@ export default function SportsDesk({
                   }
                 />
               )}
+              <button className="refresh-feed" onClick={() => setFeedRefresh(value => value + 1)}>↻ Refresh</button>
             </div>
             {section === "schedule" && isLeague && (
               <div className="days">
