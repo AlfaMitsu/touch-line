@@ -10,12 +10,14 @@ import { Icon } from "./football";
 import { SportRail } from "./sport-rail";
 import { SportPicker } from "./sport-picker";
 import { Button } from "./ui/button";
+import { CalendarLink } from "./calendar-link";
 const formatDate = (value, opts) =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...opts }).format(
+  new Intl.DateTimeFormat(undefined, opts).format(
     new Date(value),
   );
 const dates = { day: "numeric", month: "short", year: "numeric" };
 function Calendar({
+  sportId,
   events,
   calendar,
   filter,
@@ -83,7 +85,7 @@ function Calendar({
             {pair ? (
               <>
                 <span className="team home">
-                  {pair[0].name}
+                  <Link href={"/profile?sport="+sportId+"&name="+encodeURIComponent(pair[0].name)}>{pair[0].name}</Link>
                   <Picture
                     name={pair[0].name}
                     src={pair[0].image}
@@ -109,7 +111,7 @@ function Calendar({
                     src={pair[1].image}
                     large={boxing}
                   />
-                  {pair[1].name}
+                  <Link href={"/profile?sport="+sportId+"&name="+encodeURIComponent(pair[1].name)}>{pair[1].name}</Link>
                 </span>
               </>
             ) : (
@@ -294,6 +296,7 @@ export default function SportsDesk({
     ),
   ];
   const calendarProps = {
+    sportId: id,
     calendar: racing,
     filter: section === "saved" ? "all" : filter,
     photos: images.boxing || {},
@@ -528,7 +531,7 @@ export default function SportsDesk({
                                   {i === 0 ? (
                                     <span className="team">
                                       <Picture src={row[5]} name={v} />
-                                      {v}
+                                      <Link href={"/profile?sport="+id+"&name="+encodeURIComponent(v)}>{v}</Link>
                                     </span>
                                   ) : (
                                     (v ?? "—")

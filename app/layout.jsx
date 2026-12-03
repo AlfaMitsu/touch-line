@@ -1,3 +1,5 @@
+import {searchIndex} from "@/lib/search-index.mjs";
+import {GlobalSearch} from "@/components/global-search";
 import "./globals.css";
 export const metadata = {
   title: "Touchline · Sports tracker",
@@ -8,7 +10,7 @@ export const viewport = { themeColor: "#101211" };
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><GlobalSearch index={searchIndex}/>{children}</body>
     </html>
   );
 }
