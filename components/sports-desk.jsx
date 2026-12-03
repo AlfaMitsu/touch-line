@@ -16,6 +16,20 @@ const formatDate = (value, opts) =>
     new Date(value),
   );
 const dates = { day: "numeric", month: "short", year: "numeric" };
+const freshnessLimit = (id) =>
+  ["nba", "nfl", "mlb", "dota2", "mlbb", "lol", "cs2", "valorant"].includes(id)
+    ? 15 * 60_000
+    : id === "boxing"
+      ? 24 * 60 * 60_000
+      : 6 * 60 * 60_000;
+function ageLabel(value) {
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return `${Math.floor(hours / 24)} days ago`;
+}
 function Calendar({
   sportId,
   events,
@@ -77,8 +91,7 @@ function Calendar({
               {formatDate(e.date, dates)}
               {e.date.includes("T") && (
                 <small>
-                  {formatDate(e.date, { hour: "2-digit", minute: "2-digit" })}{" "}
-                  UTC
+                  {formatDate(e.date, { hour: "2-digit", minute: "2-digit" })}
                 </small>
               )}
             </time>
@@ -247,6 +260,16 @@ export default function SportsDesk({
   const current = remote?.day === day ? remote : null;
   const board =
     current?.board || (!day || snapshot.from === day ? snapshot : null);
+  const lastUpdated = board?.asOf;
+  const isDelayed =
+    lastUpdated && Date.now() - Date.parse(lastUpdated) > freshnessLimit(id);
+  const feedStatus = current?.failed
+    ? "unavailable"
+    : isDelayed
+      ? "delayed"
+      : current?.board
+        ? "available"
+        : "saved";
   const tabs = [
     [
       "schedule",
@@ -599,19 +622,24 @@ export default function SportsDesk({
                 >
                   {board?.source || sport.source} ↗
                 </a>
-                <span>
-                  {board
-                    ? (current?.board && !current.failed
-                        ? "Feed checked "
-                        : "Saved data from ") +
-                      formatDate(board.asOf, {
-                        ...dates,
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }) +
-                      " UTC"
-                    : ""}
-                  {current?.failed && board ? " · Refresh unavailable" : ""}
+                <span className="feed-status-copy">
+                  <b className={`feed-status ${feedStatus}`}>
+                    {feedStatus === "available"
+                      ? "Feed available"
+                      : feedStatus === "delayed"
+                        ? "Data may be delayed"
+                        : feedStatus === "unavailable"
+                          ? "Feed unavailable · showing saved data"
+                          : "Showing saved data"}
+                  </b>
+                  {lastUpdated && (
+                    <span>
+                      Last refreshed {ageLabel(lastUpdated)} · {formatDate(lastUpdated, { ...dates, hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  )}
+                  {(current?.board?.warnings || []).map((warning) => (
+                    <span className="feed-warning" key={warning}>{warning}</span>
+                  ))}
                 </span>
               </div>
             )}
