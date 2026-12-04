@@ -1050,3 +1050,22 @@ aside {
 .form-result.l{color:#ff968c;background:#392421}
 .form-result.t{color:#ffd166;background:#39331f}
 .profile-data-note{padding:12px 18px;color:var(--muted);font-size:12px}
+.event-detail-page{margin-left:209px;padding:0 32px;max-width:1500px}
+.event-hero{margin-bottom:18px}
+.event-detail-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:18px;align-items:start}
+.event-detail-box,.event-related{min-width:0}
+.event-matchup{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,48px);padding:28px 18px;border-bottom:1px solid var(--line)}
+.event-side{display:flex;align-items:center;flex-direction:column;gap:12px;text-align:center;min-width:0;max-width:40%}
+.event-side .athlete-photo{width:78px;height:78px;object-fit:cover}
+.event-side a{font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.event-final-score{text-align:center;padding:14px;color:var(--lime);font-size:22px;font-weight:750;border-bottom:1px solid var(--line)}
+.event-facts{margin:0;padding:0 18px}
+.event-facts>div{display:grid;grid-template-columns:minmax(110px,.7fr) 1.5fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.event-facts dt{color:var(--muted);font-size:13px}
+.event-facts dd{margin:0;font-size:14px;font-weight:550}
+.event-actions{display:flex;gap:16px;padding:16px 18px;align-items:center}
+.event-source-link{font-size:12px;color:var(--lime)}
+.event-related p{color:var(--muted);font-size:14px;line-height:1.6;padding:0 18px}
+.event-detail-box .sports-source{margin-top:8px}
+@media(max-width:900px){.event-detail-grid{grid-template-columns:1fr}}
+@media(max-width:730px){.event-detail-page{margin:0;padding:0 12px}.event-facts>div{grid-template-columns:1fr;gap:5px}.event-side .athlete-photo{width:58px;height:58px}}

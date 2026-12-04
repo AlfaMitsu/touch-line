@@ -64,6 +64,9 @@ function Calendar({
   return (
     <ul className="event-list">
       {visible.map((e) => {
+        const detailHref =
+          "/event/" + sportId + "/" + encodeURIComponent(e.id) +
+          "?date=" + encodeURIComponent(e.date.slice(0, 10));
         const names = boxing
           ? e.title
               .split(/\s+vs\.?\s+/i)
@@ -105,19 +108,7 @@ function Calendar({
                     large={boxing}
                   />
                 </span>
-                {e.url ? (
-                  <a
-                    className="score"
-                    href={e.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={e.title + " · " + score}
-                  >
-                    {score}
-                  </a>
-                ) : (
-                  <span className="score">{score}</span>
-                )}
+                <Link className="score" href={detailHref} aria-label={e.title + " · " + score}>{score}</Link>
                 <span className="team">
                   <Picture
                     name={pair[1].name}
@@ -129,13 +120,7 @@ function Calendar({
               </>
             ) : (
               <strong>
-                {e.url ? (
-                  <a href={e.url} target="_blank" rel="noreferrer">
-                    {e.title} ↗
-                  </a>
-                ) : (
-                  e.title
-                )}
+                <Link href={detailHref}>{e.title}</Link>
               </strong>
             )}
             <button
