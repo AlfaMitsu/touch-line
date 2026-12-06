@@ -1069,3 +1069,5 @@ aside {
 .event-detail-box .sports-source{margin-top:8px}
 @media(max-width:900px){.event-detail-grid{grid-template-columns:1fr}}
 @media(max-width:730px){.event-detail-page{margin:0;padding:0 12px}.event-facts>div{grid-template-columns:1fr;gap:5px}.event-side .athlete-photo{width:58px;height:58px}}
+
+.calendar-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.calendar-download{padding:0;border:0;background:transparent;cursor:pointer;font:inherit}.calendar-download:hover{color:#fff}
