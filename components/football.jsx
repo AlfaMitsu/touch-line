@@ -189,12 +189,21 @@ function Match({ event: e, saved, toggle, detail }) {
     </div>
   );
 }
-function Board({ id, date, ...actions }) {
+function Board({ id, date, query = "", ...actions }) {
   const { data, label } = useBoard(id, date);
+  const search = query.trim().toLocaleLowerCase();
   const rows = (data?.events || [])
     .filter((e) => e.date.slice(0, 10) === date)
     .map((e) => prep(e, id, label))
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((e) =>
+      !search ||
+      [e.home, e.away, leagueName(id), e.detail, date]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(search),
+    );
   return (
     <>
       <div className="competition">
@@ -206,13 +215,18 @@ function Board({ id, date, ...actions }) {
         rows.map((e) => <Match key={e.id} event={e} {...actions} />)
       ) : (
         <p className="fine">
-          {data ? "No fixtures scheduled for this date." : label}
+          {data
+            ? search
+              ? "No matches found for this search."
+              : "No fixtures scheduled for this date."
+            : label}
         </p>
       )}
     </>
   );
 }
 export function Schedule({ selected, date, setDate, ...actions }) {
+  const [query, setQuery] = useState("");
   return (
     <section className="box">
       <div className="bar">
@@ -230,6 +244,22 @@ export function Schedule({ selected, date, setDate, ...actions }) {
           value={date}
           onChange={(e) => e.target.value && setDate(e.target.value)}
         />
+      </div>
+      <div className="schedule-discovery football-schedule-search">
+        <label htmlFor="football-schedule-search">Search fixtures</label>
+        <div className="schedule-search-control">
+          <input
+            id="football-schedule-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Team or league…"
+            autoComplete="off"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery("")} aria-label="Clear fixture search">Clear</button>
+          )}
+        </div>
       </div>
       <div className="days">
         {Array.from({ length: 7 }, (_, i) => {
@@ -250,7 +280,7 @@ export function Schedule({ selected, date, setDate, ...actions }) {
         })}
       </div>
       {selected.map(([id]) => (
-        <Board key={id} id={id} date={date} {...actions} />
+        <Board key={id} id={id} date={date} query={query} {...actions} />
       ))}
       <div className="endline">Kickoffs in UTC</div>
     </section>
