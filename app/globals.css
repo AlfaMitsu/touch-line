@@ -1071,3 +1071,5 @@ aside {
 @media(max-width:730px){.event-detail-page{margin:0;padding:0 12px}.event-facts>div{grid-template-columns:1fr;gap:5px}.event-side .athlete-photo{width:58px;height:58px}}
 
 .calendar-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.calendar-download{padding:0;border:0;background:transparent;cursor:pointer;font:inherit}.calendar-download:hover{color:#fff}
+
+.schedule-discovery{display:grid;grid-template-columns:auto minmax(220px,1fr) auto;align-items:center;gap:10px;padding:0 16px 14px}.schedule-discovery>label{font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}.schedule-search-control{display:flex;min-width:0}.schedule-search-control input{width:100%;min-width:0}.schedule-search-control button{margin-left:8px;padding:0 10px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:12px}.schedule-discovery>small{color:var(--muted);font-size:11px;white-space:nowrap}@media(max-width:600px){.schedule-discovery{grid-template-columns:1fr auto}.schedule-discovery>label{grid-column:1/-1}.schedule-search-control{grid-column:1}.schedule-discovery>small{grid-column:2;grid-row:2}}

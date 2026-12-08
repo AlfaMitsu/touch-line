@@ -165,6 +165,7 @@ export default function SportsDesk({
     [filter, setFilter] = useState("all"),
     [feedRefresh, setFeedRefresh] = useState(0);
   const [tournament, setTournament] = useState(""),
+    [search, setSearch] = useState(""),
     [saved, setSaved] = useState({}),
     [champ, setChamp] = useState(championship);
   useEffect(() => {
@@ -297,9 +298,22 @@ export default function SportsDesk({
             e.participants?.some((p) => teamNames.has(p.name)),
           )
         : allEvents;
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const searched = sorted.filter((e) => {
+    if (!normalizedSearch) return true;
+    const haystack = [
+      e.title,
+      e.context,
+      e.tournament,
+      e.status,
+      e.date,
+      ...(e.participants || []).map((participant) => participant.name),
+    ].filter(Boolean).join(" ").toLocaleLowerCase();
+    return haystack.includes(normalizedSearch);
+  });
   const groups = [
     ...new Set(
-      allEvents.map(
+      searched.map(
         (e) => e.tournament || e.context?.split(" · ")[0] || "Other matches",
       ),
     ),
@@ -314,7 +328,7 @@ export default function SportsDesk({
     toggle,
     source: board?.source || sport.source,
   };
-  const nextRace = sorted.find((e) => new Date(e.date).getTime() >= Date.now());
+  const nextRace = searched.find((e) => new Date(e.date).getTime() >= Date.now());
   const event = tournaments[id];
   const options = isLeague
     ? [["", "All conferences"], ...tables.map((t) => [t.name, t.name])]
@@ -474,6 +488,25 @@ export default function SportsDesk({
               )}
               <button className="refresh-feed" onClick={() => setFeedRefresh(value => value + 1)}>↻ Refresh</button>
             </div>
+            {["schedule", "saved"].includes(section) && (
+              <div className="schedule-discovery">
+                <label htmlFor="schedule-search">Search events</label>
+                <div className="schedule-search-control">
+                  <input
+                    id="schedule-search"
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Team, player, tournament, venue…"
+                    autoComplete="off"
+                  />
+                  {search && (
+                    <button type="button" onClick={() => setSearch("")} aria-label="Clear event search">Clear</button>
+                  )}
+                </div>
+                <small aria-live="polite">{search ? searched.length + " matching events" : sorted.length + " events"}</small>
+              </div>
+            )}
             {section === "schedule" && isLeague && (
               <div className="days">
                 {[-3, -2, -1, 0, 1, 2, 3].map((i) => {
@@ -567,7 +600,7 @@ export default function SportsDesk({
                       <div className="competition">{g}</div>
                       <Calendar
                         {...calendarProps}
-                        events={sorted.filter(
+                        events={searched.filter(
                           (e) =>
                             (e.tournament ||
                               e.context?.split(" · ")[0] ||
@@ -584,7 +617,7 @@ export default function SportsDesk({
                 <Calendar
                   {...calendarProps}
                   events={
-                    id === "f1" && section === "schedule" ? [nextRace] : sorted
+                    id === "f1" && section === "schedule" ? (nextRace ? [nextRace] : []) : searched
                   }
                 />
               )
