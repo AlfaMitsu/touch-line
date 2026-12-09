@@ -52,7 +52,7 @@ function Message({ children }) {
   return <p className="empty">{children}</p>;
 }
 export function Standings({ id, small, change, open }) {
-  const { data, label } = useFeed(
+  const { data, label, stale } = useFeed(
     id + "-table",
     "https://site.api.espn.com/apis/v2/sports/soccer/" + id + "/standings",
   );
@@ -84,6 +84,7 @@ export function Standings({ id, small, change, open }) {
           </>
         )}
       </div>
+      {stale && <p className="feed-warning" role="status">Refresh failed; showing the last successful standings. Last update: {label}.</p>}
       {small && (
         <select
           className="sideSelect"
@@ -153,9 +154,33 @@ export function Standings({ id, small, change, open }) {
     </section>
   );
 }
+function validateScoreboard(data) {
+  if (!data || !Array.isArray(data.events))
+    throw Error("Invalid fixture response");
+  const valid = data.events.filter((event) => {
+    const competitors = event?.competitions?.[0]?.competitors;
+    return (
+      (typeof event.id === "string" || typeof event.id === "number") &&
+      Number.isFinite(Date.parse(event.date)) &&
+      Array.isArray(competitors) &&
+      competitors.some((team) => team.homeAway === "home" && team.team?.id) &&
+      competitors.some((team) => team.homeAway === "away" && team.team?.id) &&
+      typeof event.status?.type?.state === "string"
+    );
+  });
+  if (data.events.length && !valid.length)
+    throw Error("Fixture response contained no valid matches");
+  return {
+    ...data,
+    events: valid,
+    integrityWarning: valid.length < data.events.length
+      ? (data.events.length - valid.length) + " incomplete fixture record(s) omitted."
+      : "",
+  };
+}
 function useBoard(id, date) {
   const day = date.replaceAll("-", "");
-  return useFeed(id + "-" + day, api + id + "/scoreboard?dates=" + day, 60000);
+  return useFeed(id + "-" + day, api + id + "/scoreboard?dates=" + day, 60000, validateScoreboard);
 }
 function Match({ event: e, saved, toggle, detail }) {
   const pre = e.state === "pre",
@@ -190,7 +215,7 @@ function Match({ event: e, saved, toggle, detail }) {
   );
 }
 function Board({ id, date, query = "", ...actions }) {
-  const { data, label } = useBoard(id, date);
+  const { data, label, stale } = useBoard(id, date);
   const search = query.trim().toLocaleLowerCase();
   const rows = (data?.events || [])
     .filter((e) => e.date.slice(0, 10) === date)
@@ -211,6 +236,8 @@ function Board({ id, date, query = "", ...actions }) {
         {leagueName(id)}
         <small>{label}</small>
       </div>
+      {stale && <p className="feed-warning" role="status">Schedule refresh failed; showing the last successful feed.</p>}
+      {data?.integrityWarning && <p className="feed-warning" role="status">{data.integrityWarning}</p>}
       {rows.length ? (
         rows.map((e) => <Match key={e.id} event={e} {...actions} />)
       ) : (
