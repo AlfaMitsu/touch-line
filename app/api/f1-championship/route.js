@@ -1,6 +1,8 @@
 import { championship } from "@/lib/sports/f1-results.mjs";
 import saved from "@/data/people/f1-results.json";
 
+export const maxDuration = 30;
+
 export async function GET(request) {
   const seasonText = new URL(request.url).searchParams.get("season") || "";
   const season = seasonText ? Number(seasonText) : new Date().getUTCFullYear();
@@ -16,7 +18,8 @@ export async function GET(request) {
     return Response.json(await championship(season), {
       headers: { "Cache-Control": "public, s-maxage=1800" },
     });
-  } catch {
+  } catch (error) {
+    console.error("F1 season archive fetch failed:", error);
     if (season === currentYear) {
       return Response.json(saved, {
         headers: { "Cache-Control": "public, s-maxage=300" },
