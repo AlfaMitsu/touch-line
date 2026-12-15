@@ -26,7 +26,7 @@ export async function GET(request) {
       });
     }
     return Response.json(
-      { error: "Season data temporarily unavailable", detail: error instanceof Error ? error.message : String(error) },
+      { error: "Season data temporarily unavailable" },
       { status: 503 },
     );
   }
