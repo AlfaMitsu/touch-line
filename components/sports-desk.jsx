@@ -16,6 +16,10 @@ const formatDate = (value, opts) =>
     new Date(value),
   );
 const dates = { day: "numeric", month: "short", year: "numeric" };
+const defaultSeasonYear = (id) => {
+  const year = new Date().getUTCFullYear();
+  return id === "motogp" && new Date().getUTCMonth() >= 9 ? year + 1 : year;
+};
 const freshnessLimit = (id) =>
   ["nba", "nfl", "mlb", "dota2", "mlbb", "lol", "cs2", "valorant"].includes(id)
     ? 15 * 60_000
@@ -157,7 +161,7 @@ export default function SportsDesk({
     racing = sport.type === "racing";
   const weekly = id === "nfl",
     esport = sport.type === "esports";
-  const [seasonYear, setSeasonYear] = useState(() => new Date().getUTCFullYear());
+  const [seasonYear, setSeasonYear] = useState(() => defaultSeasonYear(id));
   const [day, setDay] = useState(
       isLeague ? snapshot.from || leagueDay(snapshot.asOf) : "",
     ),
@@ -174,7 +178,7 @@ export default function SportsDesk({
       const today = leagueDay(new Date());
       setDay(weekly ? startOfWeek(today) : today);
     }
-    if (id === "f1") setSeasonYear(new Date().getUTCFullYear());
+    if (id === "f1" || id === "motogp") setSeasonYear(defaultSeasonYear(id));
     try {
       setSaved(
         JSON.parse(localStorage.getItem("touchline-sport-" + id) || "{}"),
@@ -222,7 +226,7 @@ export default function SportsDesk({
       try {
         const params = new URLSearchParams();
         if (day) params.set("date", day);
-        if (id === "f1") params.set("year", String(seasonYear));
+        if (id === "f1" || id === "motogp") params.set("year", String(seasonYear));
         const query = params.size ? "?" + params.toString() : "";
         const r = await fetch("/api/sport/" + id + query, {
           signal: controller.signal,
@@ -235,7 +239,7 @@ export default function SportsDesk({
           setRemote((old) => ({
             day,
             year: seasonYear,
-            board: old?.day === day && (id !== "f1" || old?.year === seasonYear) ? old.board : null,
+            board: old?.day === day && (!(id === "f1" || id === "motogp") || old?.year === seasonYear) ? old.board : null,
             failed: true,
           }));
       }
@@ -251,15 +255,19 @@ export default function SportsDesk({
     };
   }, [id, day, isLeague, feedRefresh, seasonYear]);
   const current =
-    remote?.day === day && (id !== "f1" || remote?.year === seasonYear)
+    remote?.day === day &&
+    (!(id === "f1" || id === "motogp") || remote?.year === seasonYear)
       ? remote
       : null;
+  const snapshotMatchesSeason =
+    id === "f1"
+      ? seasonYear === new Date().getUTCFullYear()
+      : id === "motogp"
+        ? Number(snapshot?.season) === seasonYear
+        : true;
   const board =
     current?.board ||
-    ((!day || snapshot.from === day) &&
-    (id !== "f1" || seasonYear === new Date().getUTCFullYear())
-      ? snapshot
-      : null);
+    ((!day || snapshot.from === day) && snapshotMatchesSeason ? snapshot : null);
   const lastUpdated = board?.asOf;
   const isDelayed =
     lastUpdated && Date.now() - Date.parse(lastUpdated) > freshnessLimit(id);
@@ -344,7 +352,7 @@ export default function SportsDesk({
     toggle,
     source: board?.source || sport.source,
   };
-  const currentSeason = seasonYear === new Date().getUTCFullYear();
+  const currentSeason = seasonYear === defaultSeasonYear(id);
   const nextRace = searched.find((e) => new Date(e.date).getTime() >= Date.now());
   const event = tournaments[id];
   const options = isLeague
@@ -394,7 +402,9 @@ export default function SportsDesk({
               : "The " + seasonYear + " Grand Prix calendar, standings and race results."
             : id === "boxing"
               ? "Fight cards, boxers and venues."
-              : "Grand Prix weekends, circuits and riders."
+              : id === "motogp"
+                ? seasonYear + " Grand Prix calendar, circuits and riders."
+                : "Grand Prix weekends, circuits and riders."
       : sport.name + " · " + tab[1];
   return (
     <>
@@ -442,7 +452,7 @@ export default function SportsDesk({
           <span className="season">
             <i />
             {sport.short || sport.name} ·{" "}
-            {id === "f1" ? seasonYear : (board?.asOf || snapshot.asOf).slice(0, 4)}
+            {id === "f1" || id === "motogp" ? seasonYear : (board?.asOf || snapshot.asOf).slice(0, 4)}
           </span>
         </header>
         <section
@@ -472,22 +482,36 @@ export default function SportsDesk({
             </Button>
           ))}
         </div>
-        {id === "f1" && (
+        {(id === "f1" || id === "motogp") && (
           <div className="f1-season-bar">
-            <label htmlFor="f1-season-select">F1 season</label>
+            <label htmlFor={id + "-season-select"}>
+              {id === "f1" ? "F1 season" : "MotoGP season"}
+            </label>
             <select
-              id="f1-season-select"
+              id={id + "-season-select"}
               value={seasonYear}
               onChange={(e) => setSeasonYear(Number(e.target.value))}
             >
               {Array.from(
-                { length: new Date().getUTCFullYear() - 1950 + 2 },
-                (_, index) => new Date().getUTCFullYear() + 1 - index,
+                {
+                  length:
+                    new Date().getUTCFullYear() +
+                    2 -
+                    (id === "motogp" ? 1949 : 1950),
+                },
+                (_, index) =>
+                  new Date().getUTCFullYear() +
+                  1 -
+                  index,
               ).map((year) => (
                 <option key={year} value={year}>{year}</option>
               ))}
             </select>
-            <small>Calendar, standings and results follow the selected season.</small>
+            <small>
+              {id === "f1"
+                ? "Calendar, standings and results follow the selected season."
+                : "View the Grand Prix calendar for the selected season."}
+            </small>
           </div>
         )}
         <div className="layout sport-layout">

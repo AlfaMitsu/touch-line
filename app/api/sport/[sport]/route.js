@@ -21,12 +21,12 @@ export async function GET(request, { params }) {
     return Response.json({ error: "Invalid date" }, { status: 400 });
   if (
     yearText &&
-    (sport !== "f1" ||
+    (!["f1", "motogp"].includes(sport) ||
       !/^\d{4}$/.test(yearText) ||
-      year < 1950 ||
+      year < (sport === "motogp" ? 1949 : 1950) ||
       year > maxYear)
   )
-    return Response.json({ error: "Invalid F1 season" }, { status: 400 });
+    return Response.json({ error: "Invalid season" }, { status: 400 });
 
   try {
     return Response.json(await getBoard(sport, day, year), {
